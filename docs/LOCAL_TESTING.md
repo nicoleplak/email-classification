@@ -12,6 +12,18 @@ unless a step says `cd`. Four levels; each adds only what it needs:
 
 Nothing here writes to Azure. Levels 3 and 4 only read from it (the copy) and call the model.
 
+The tools, all run from the repository folder with `(.venv)` active:
+
+| Tool | What it does | Section |
+|---|---|---|
+| `tools\local_demo.py` | invented emails, classified with a stand-in model, then the review app | 2 |
+| `tools\fetch_sample.py` | copies real emails, the registry and past requests from Azure, read-only | 3b |
+| `tools\import_msg.py` | your own Outlook `.msg` files as emails (also saves each as `.eml`) | 4 |
+| `tools\check_extraction.py` | per email and attachment: was the text read, which numbers it holds, what the case shows | 5a |
+| `tools\qualco_batch.py` | the Qualco request file (`qc_file_template` layout) with each email as `.eml` | 5b |
+| `tools\dwh_export.py` | the warehouse export: emails, data table, actions as CSV | 5c |
+| `tools\rules_report.py`, `tools\rules_drawio.py` | the decision page and the draw.io file from the rule files | 5d |
+
 ## 0. Set up once
 
 ```powershell
@@ -94,7 +106,8 @@ It first prints where it copies from and to, and how it signs in, then copies:
 - each email's original and attachments;
 - with `--registry`, the newest customer registry (`in\qualco_output_*.csv`, about 170 MB). The classifier
   needs it to find customers. Copy it once; without it, set `REGISTRY_CSV` in `.env` to a registry you have.
-- `--requests` adds the past-requests file (about 570 MB). Optional.
+- `--requests` adds the past-requests file (about 570 MB). Optional, but the **follow-up rule** needs it (a request
+  of the same type already «Καταχώρηση αιτήματος» gets only its activity); also set `REQUEST_HISTORY=true`.
 
 The emails are now **files only**: the review app shows them after step c.
 
@@ -144,8 +157,65 @@ python -m pip install -r requirements\requirements-tools.txt
 python tools\import_msg.py C:\path\to\your\msg-folder
 ```
 
-They go into `LOCAL_BLOB_DIR` from `.env`. Then steps 3c and 3d. The customer registry still comes from
-`--registry` (3b) or `REGISTRY_CSV`.
+They go into `LOCAL_BLOB_DIR` from `.env`, each with its attachments, the original `message.msg` and the same
+email as `message.eml`. Then steps 3c and 3d. The customer registry still comes from `--registry` (3b) or
+`REGISTRY_CSV`.
+
+## 5. Checks and outputs
+
+Run after step 3c. They read the same folders as the review app (`.env`) and never call the model.
+
+### a. Where did the document data go? (`check_extraction.py`)
+
+```powershell
+python tools\check_extraction.py                 # every classified email, newest first, plus totals
+python tools\check_extraction.py --limit 20
+python tools\check_extraction.py --case 20261116T183529Z_c4ea6bd8   # one email in detail
+```
+
+Per email: attachments, how many were read (OCR text saved), the tax IDs / accounts / contract numbers / RF codes
+the pattern search finds in their text, and what the case shows. `read` 0 means a document was never read; numbers
+in the text but not on the case mean the case was classified before a fix, so classify again (3e).
+
+### b. Qualco request file (`qualco_batch.py`)
+
+```powershell
+python tools\qualco_batch.py --out C:\emclf-data\qc     # try it: files to a folder, nothing marked as sent
+python tools\qualco_batch.py                            # the real thing: C:\emclf-data\blob\gold\qualco\yyyy\mm\dd\
+```
+
+`qc_requests_<time>.xlsx` in the `qc_file_template` layout (row 1 Y/C/N, row 2 the column names), one row per
+request of the emails handled automatically or reviewed: `REQ_REFERENCE_NO` `LLM<yyyymmdd><nnnn>`, request
+description, status, SPV code, 8-digit customer code, account, and the email itself as `<reference>.eml` in
+`attachments\`. Requests missing a mandatory value are on the sheet «Εξαιρέσεις». Without `--out`, each request
+goes out once: run it again and only new requests appear. Settings: `AI_email_classifier\inputs\qualco_batch.json`.
+
+### c. Warehouse export (`dwh_export.py`)
+
+```powershell
+python tools\dwh_export.py --full --out C:\emclf-data\dwh   # everything, to a folder, watermark unchanged
+python tools\dwh_export.py                                  # changed since the last export → blob\gold\dwh\
+```
+
+Three CSV files (UTF-8, comma, quoted): `EMCLF_EMAIL` (one row per email), `EMCLF_EMAIL_DATA` (one row per value of
+the data table, with its source) and `EMCLF_EMAIL_ACTION` (proposed and final actions), plus a manifest. The Synapse
+tables and load are in `deployment\dwh\emclf_tables.sql`. Open the CSV in Excel with Data → From Text/CSV, UTF-8.
+
+### d. Decision page and draw.io
+
+After changing a rule file (`action_rules.json`, `categories.json`, `qualco_requests.json`, `forced_categories.json`):
+
+```powershell
+python tools\rules_report.py; python tools\rules_drawio.py
+```
+
+They rewrite `docs\decision_rules.html` and `docs\decision_rules.drawio`; the unit tests fail while they are out of
+date.
+
+### In the classifier run itself
+
+`python -m main` (3c) also writes the Qualco file and the warehouse export at its end when `.env` has
+`QUALCO_BATCH_ENABLED=true` / `DWH_EXPORT_ENABLED=true` (as the Azure job does). Off by default on a laptop.
 
 ## What to look at in this version
 
@@ -166,7 +236,14 @@ They go into `LOCAL_BLOB_DIR` from `.env`. Then steps 3c and 3d. The customer re
   correct a tax ID) and press «Αποθήκευση και επανυπολογισμός ενεργειών»: customer, request and account are
   picked again. The app loads the registry from `C:\emclf-data\blob\in\` (or `REGISTRY_CSV`) at start: wait for
   `Registry ready` in the terminal.
-- **Statistics**: click a number to open exactly those emails; the Excel export lists the current list.
+- **Follow-up**: a request of the same type already «Καταχώρηση αιτήματος» in Qualco gets only its activity (needs
+  `--requests` in 3b).
+- **Rules by name and document**: a board member named → Διοίκηση as the main request; an authorization attached →
+  Εξουσιοδοτήσεις (`inputs\forced_categories.json`).
+- **Inheritance**: the deceased debtor is searched first, the heir second.
+- **Statistics**: click a number to open exactly those emails; the Excel export lists the current list, with a
+  second sheet «Δεδομένα».
+- **Outputs**: the Qualco request file and the warehouse export (section 5).
 - The rules for the business: `docs\decision_rules.html` and `docs\decision_rules.drawio`.
 
 ## If something goes wrong
@@ -183,7 +260,10 @@ They go into `LOCAL_BLOB_DIR` from `.env`. Then steps 3c and 3d. The customer re
 | Server prints `(0 emails)` | nothing classified in that folder yet, or the wrong folder | for the demo: `python tools\local_demo.py --serve-only`; for real emails: step 3c |
 | The app shows only demo emails | the server reads `local_data\` instead of `.env` | start it with `python review_app\server.py` in a new terminal (not `local_demo.py`) |
 | Blank page or a spinner that never stops | old version of the code | use the latest version, then Ctrl+F5 in the browser |
-| Tax IDs, accounts or contract numbers of an attachment missing from «Στοιχεία που βρέθηκαν» | the attachment was not read, the reading step failed, or the number has an unusual shape | `python tools\check_extraction.py` (all emails) or `--case <id>` (one email): shows per attachment whether its text was read, what the pattern search finds in it and what the case shows |
+| Tax IDs, accounts, contract numbers or RF codes of an attachment missing from «Δεδομένα email και εγγράφων» | the attachment was not read, the reading step failed, or the number has an unusual shape | step 5a; add the value by hand in the table and press «Αποθήκευση και επανυπολογισμός» |
+| «Αποθήκευση και επανυπολογισμός» only saves | the registry is still loading, or was not found | wait for `Registry ready` in the server's terminal; the registry must be in `C:\emclf-data\blob\in\` (3b `--registry`) or `REGISTRY_CSV` |
+| The Qualco file has requests on «Εξαιρέσεις» | a mandatory value is missing: SPV code (`PRTFL_CD`), customer code (`CST_UNQ_CD`) or the account | check the registry row of that account; add the SPV to `spvmapping.csv` |
+| `qualco_batch.py` writes no file | no new requests: each goes out once | use `--out <folder>` to see the file without marking anything |
 | «Δεν υπάρχουν email εδώ» | the queue or a filter is empty | click «Όλα», «Ημέρα» = «Όλες οι μέρες», clear «Κατηγορία» and «Αποστολέας» |
 
 ## Why not connect straight to Azure storage?
