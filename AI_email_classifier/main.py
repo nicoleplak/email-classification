@@ -184,6 +184,25 @@ def run_from_blob() -> None:
             print(json.dumps({"dwh_export": dwh_export.export(open_store(), blob_output.upload_bytes)}, indent=2))
         except Exception:  # noqa: BLE001
             logger.exception("DWH export failed; it is retried on the next run")
+    if env_flag("QUALCO_BATCH_ENABLED"):
+        # New requests to file (automatic emails and reviewed ones) as the Qualco Excel batch, with attachments.
+        from core import qualco_batch
+        from core.run_classifier import email_id, unwrap_run
+
+        runs: dict[str, dict] = {}
+
+        def read_message(case: dict) -> dict | None:
+            name = case["sourceRefs"]["runFile"]
+            if name not in runs:
+                messages, _ = unwrap_run(json.loads(blob_output.download(name)))
+                runs[name] = {email_id(m): m for m in messages}
+            return runs[name].get(case["id"])
+
+        try:
+            print(json.dumps({"qualco_batch": qualco_batch.export(open_store(), read_message, blob_output.download,
+                                                                  blob_output.upload_bytes)}, indent=2))
+        except Exception:  # noqa: BLE001
+            logger.exception("Qualco batch failed; the requests go in the next run's batch")
 
 
 def run_local_file() -> None:

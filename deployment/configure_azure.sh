@@ -41,7 +41,7 @@ configure_job() {
       "AZURE_OPENAI_ENDPOINT=$OPENAI" "AZURE_OPENAI_DEPLOYMENT=$OPENAI_DEPLOYMENT" \
       "AZURE_OPENAI_API_VERSION=$OPENAI_VERSION" AZURE_OPENAI_API_KEY=secretref:azure-openai-api-key \
       "DOC_INTEL_ENDPOINT=$DOCINTEL" DOC_INTEL_API_KEY=secretref:doc-intel-api-key \
-      DWH_EXPORT_ENABLED=true DWH_EXPORT_SNIPPETS=true
+      DWH_EXPORT_ENABLED=true DWH_EXPORT_SNIPPETS=true QUALCO_BATCH_ENABLED=true
   # The email data tables the classifier writes (also created by "app"; a no-op when it exists).
   az cosmosdb sql container create -a "$COSMOS_ACCOUNT" -g "$RG" --subscription "$SUB" -d "$COSMOS_DB" -n data \
     -p /id --only-show-errors -o none 2>/dev/null || true
