@@ -70,7 +70,7 @@ def test_reasons_outcomes_and_bands():
              reasons=["confidence 65% is below 90%", "something new"]),
     ]
     out = metrics.compute(cases, 7, TODAY)["routing"]
-    assert {r["key"]: r["emails"] for r in out["reasons"]} == {"low_confidence": 2, "no_customer": 1, "other": 1}
+    assert {r["key"]: r["emails"] for r in out["reasons"]} == {"low_confidence": 2, "customer": 1, "other": 1}
     assert out["byRoute"]["AUTO"] == {"emails": 2, "reviewed": 2, "accepted": 1, "changed": 1, "noneFits": 0,
                                       "acceptedPct": 50.0}
     assert out["byRoute"]["REVIEW"]["noneFits"] == 1 and out["byRoute"]["REVIEW"]["acceptedPct"] == 0.0

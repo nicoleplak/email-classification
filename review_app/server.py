@@ -431,6 +431,7 @@ def case_detail(case_id: str) -> dict | None:
         },
         "attachments": attachments,
         "data": data_rows(case),
+        "reasonKeys": list(dict.fromkeys(metrics.reason_key(r) for r in case.get("routeReasons") or [])),
         "registry": {"state": REGISTRY["state"], "source": REGISTRY["source"], "error": REGISTRY["error"]},
         "events": [{k: e.get(k) for k in ("at", "by", "byName", "action", "before", "after", "comment")} for e in events],
         "lock": {"holderName": lock.get("holderName"), "holder": lock.get("holder")}
@@ -711,7 +712,7 @@ def data_rows(case: dict) -> list[dict]:
 ROW_TYPES = ("afm", "account", "contract", "payment_code", "iban", "adt", "phone", "email", "case_ref", "name", "spv")
 ROW_ROLES = ("debtor", "co_debtor", "deceased_debtor", "heir", "representative", "authority", "dovalue_or_bank",
              "other_party", "none")
-UNDERSTANDING_REASONS = {"no_customer", "account_unknown", "heir_only", "details_unread", "possible_customer", "name_mismatch"}
+UNDERSTANDING_REASONS = {"customer", "account_unknown", "heir_only", "details_unread", "name_mismatch"}
 
 
 def clean_rows(raw, before: list[dict], user: dict, case_id: str) -> tuple[list[dict] | None, str | None]:
@@ -848,10 +849,10 @@ ROUTE_TEXT = {"AUTO": "Αυτόματα", "REVIEW": "Προς έλεγχο", "EX
 SENDER_TEXT = {"external": "Εξωτερικός", "internal": "Εσωτερικό", "retail_support": "Προώθηση Retail Support"}
 OUTCOME_TEXT = {"accepted": "Σωστή", "changed": "Άλλαξε", "none_fits": "No Match Found", "same": "Χωρίς αλλαγή"}
 REASON_TEXT = {
-    "low_confidence": "Χαμηλή βεβαιότητα", "no_tax_id": "Δεν βρέθηκε ΑΦΜ", "tax_id_unknown": "Ο ΑΦΜ δεν είναι στο μητρώο",
-    "split_categories": "ΑΦΜ με διαφορετικές κατηγορίες", "no_category": "Καμία κατηγορία δεν ταιριάζει",
+    "low_confidence": "Χαμηλή βεβαιότητα", "customer": "Δεν ταυτοποιήθηκε πελάτης (ΑΦΜ / λογαριασμός)",
+    "no_category": "No Match Found",
     "attachment_unread": "Συνημμένο δεν διαβάστηκε", "failed": "Η ταξινόμηση απέτυχε", "no_result": "Χωρίς αποτέλεσμα",
-    "name_mismatch": "Το όνομα διαφέρει", "possible_customer": "Μόνο πιθανός πελάτης", "no_customer": "Δεν βρέθηκε πελάτης",
+    "name_mismatch": "Το όνομα διαφέρει",
     "details_unread": "Στοιχεία πελάτη δεν διαβάστηκαν", "email_missing": "Λείπει το email", "reset": "Επαναφορά ελέγχου",
     "account_unknown": "Δεν ταυτοποιήθηκε λογαριασμός/SPV", "complaint_secondary": "Παράπονο μαζί με άλλο αίτημα",
     "distress": "Αυτοτραυματισμός ή απειλή νομικών μέτρων", "heir_only": "Ταυτοποίηση μόνο από κληρονόμο", "other": "Άλλο",

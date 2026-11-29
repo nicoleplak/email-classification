@@ -41,7 +41,7 @@ const T = {
     registryLoading: "Φόρτωση μητρώου πελατών… ο επανυπολογισμός θα είναι διαθέσιμος σε λίγο",
     registryFailed: "Το μητρώο πελατών δεν φορτώθηκε ({e}): τα στοιχεία αποθηκεύονται χωρίς επανυπολογισμό",
     registryOff: "Το μητρώο πελατών δεν φορτώνεται εδώ (REVIEW_REGISTRY): τα στοιχεία αποθηκεύονται χωρίς επανυπολογισμό",
-    reasonFilter: "Λόγος ελέγχου", reasonAll: "Όλοι οι λόγοι", markFilter: "Σήμανση", markAll: "Όλα",
+    reasonDetails: "Λεπτομέρειες", reasonFilter: "Λόγος ελέγχου", reasonAll: "Όλοι οι λόγοι", markFilter: "Σήμανση", markAll: "Όλα",
     markERB: "ERB", markERBTip: "Το email ή συνημμένο αναφέρει τη Eurobank", erbWhere: "Η Eurobank αναφέρεται",
     reviewReason: "Λόγος ελέγχου", reviewedReason: "Πήγε για έλεγχο επειδή",
     byRule: "Κανόνας", byRuleTip: "Επιλέχθηκε από κανόνα (inputs/forced_categories.json), όχι από το μοντέλο",
@@ -133,11 +133,11 @@ const T = {
     mCodes: "Συχνότεροι κωδικοί αιτημάτων Qualco", mCodesSub: "Στις τελικές ενέργειες των ελεγμένων email", mCode: "Κωδικός",
     mCount: "Φορές", mNoReviews: "Δεν υπάρχουν ακόμη ελεγμένα email σε αυτή την περίοδο.", mNone: "—",
     mOfReviewed: "των ελεγμένων με προτάσεις", mAllCats: "Όλες οι κατηγορίες ({n})", mFewerCats: "Μόνο οι 10 συχνότερες",
-    rs_low_confidence: "Χαμηλή βεβαιότητα", rs_no_tax_id: "Δεν βρέθηκε ΑΦΜ", rs_tax_id_unknown: "Ο ΑΦΜ δεν είναι στο μητρώο",
-    rs_split_categories: "ΑΦΜ με διαφορετικές κατηγορίες", rs_no_category: "Καμία κατηγορία δεν ταιριάζει",
+    rs_low_confidence: "Χαμηλή βεβαιότητα", rs_customer: "Δεν ταυτοποιήθηκε πελάτης (ΑΦΜ / λογαριασμός)",
+    rs_no_category: "No Match Found",
     rs_attachment_unread: "Συνημμένο δεν διαβάστηκε", rs_failed: "Η ταξινόμηση απέτυχε", rs_no_result: "Χωρίς αποτέλεσμα",
-    rs_name_mismatch: "Το όνομα διαφέρει από το μητρώο", rs_possible_customer: "Μόνο πιθανός πελάτης",
-    rs_no_customer: "Δεν βρέθηκε πελάτης", rs_details_unread: "Στοιχεία πελάτη δεν διαβάστηκαν",
+    rs_name_mismatch: "Το όνομα διαφέρει από το μητρώο",
+    rs_details_unread: "Στοιχεία πελάτη δεν διαβάστηκαν",
     rs_email_missing: "Λείπει το email", rs_reset: "Επαναφορά ελέγχου", rs_other: "Άλλο",
     rs_account_unknown: "Δεν ταυτοποιήθηκε λογαριασμός/SPV", rs_complaint_secondary: "Παράπονο μαζί με άλλο αίτημα",
     rs_distress: "Αυτοτραυματισμός ή απειλή νομικών μέτρων", rs_heir_only: "Ταυτοποίηση μόνο από κληρονόμο",
@@ -183,7 +183,7 @@ const T = {
     registryLoading: "Loading the customer registry… recalculation will be available shortly",
     registryFailed: "The customer registry did not load ({e}): data is saved without recalculation",
     registryOff: "The customer registry is not loaded here (REVIEW_REGISTRY): data is saved without recalculation",
-    reasonFilter: "Review reason", reasonAll: "All reasons", markFilter: "Mark", markAll: "All",
+    reasonDetails: "Details", reasonFilter: "Review reason", reasonAll: "All reasons", markFilter: "Mark", markAll: "All",
     markERB: "ERB", markERBTip: "The email or an attachment names Eurobank", erbWhere: "Eurobank is named",
     reviewReason: "Review reason", reviewedReason: "Went to review because",
     byRule: "Rule", byRuleTip: "Chosen by a rule (inputs/forced_categories.json), not by the model",
@@ -275,11 +275,11 @@ const T = {
     mCodes: "Most used Qualco request codes", mCodesSub: "In the final actions of reviewed emails", mCode: "Code",
     mCount: "Times", mNoReviews: "No reviewed emails in this period yet.", mNone: "—",
     mOfReviewed: "of reviewed emails with proposals", mAllCats: "All categories ({n})", mFewerCats: "Only the 10 most frequent",
-    rs_low_confidence: "Low certainty", rs_no_tax_id: "No tax ID found", rs_tax_id_unknown: "Tax ID not in registry",
-    rs_split_categories: "Tax IDs in different categories", rs_no_category: "No category fits",
+    rs_low_confidence: "Low certainty", rs_customer: "Customer not identified (tax ID / account)",
+    rs_no_category: "No Match Found",
     rs_attachment_unread: "Attachment not read", rs_failed: "Classification failed", rs_no_result: "No result",
-    rs_name_mismatch: "Name differs from registry", rs_possible_customer: "Only a possible customer",
-    rs_no_customer: "No customer found", rs_details_unread: "Customer details not read",
+    rs_name_mismatch: "Name differs from registry",
+    rs_details_unread: "Customer details not read",
     rs_email_missing: "Email missing", rs_reset: "Review reset", rs_other: "Other",
     rs_account_unknown: "Account/SPV not identified", rs_complaint_secondary: "Complaint with another request",
     rs_distress: "Self-harm or legal threat", rs_heir_only: "Identified only through an heir",
@@ -829,9 +829,14 @@ function categoryBlocks(c, u) {
 /* Why the email went to review: at the top of the email, kept after the review for reference. */
 function reviewNotice(c) {
   if (c.route === "AUTO" || !(c.routeReasons || []).length) return "";
+  // The grouped reasons (as in the statistics and filters); the detailed ones one click away.
+  const keys = (S.detail || {}).reasonKeys || [];
   return h("div", { class: "notice warn why-review" },
     h("strong", { text: c.status === "REVIEWED" ? t("reviewedReason") : t("whyReview") }),
-    h("ul", { class: "reasons" }, ...c.routeReasons.map((r) => h("li", { text: reasonText(r) }))));
+    keys.length ? h("ul", { class: "reasons" }, ...keys.map((k) => h("li", { text: t(`rs_${k}`) })))
+      : h("ul", { class: "reasons" }, ...c.routeReasons.map((r) => h("li", { text: reasonText(r) }))),
+    keys.length ? h("details", { class: "more" }, h("summary", { text: t("reasonDetails") }),
+      h("ul", { class: "reasons small" }, ...c.routeReasons.map((r) => h("li", { text: reasonText(r) })))) : "");
 }
 
 /* Banks named in the email or its attachments; Eurobank marks the email ERB. */

@@ -21,16 +21,17 @@ FIELDS = ["id", "receivedAt", "status", "route", "routeReasons", "modelCategory"
 # routeReasons are English sentences written by core/run_classifier; the page shows them by key.
 REASON_KEYS = [
     ("low_confidence", r"^confidence \d+% is below"),
-    ("no_tax_id", r"^no tax ID \(AFM\) found"),
-    ("tax_id_unknown", r"^tax ID not found in the customer registry"),
-    ("split_categories", r"^its tax IDs lead to different categories"),
+    # Every way the customer was not identified by tax ID or account is one reason (business, Nov 2026).
+    ("customer", r"^no tax ID \(AFM\) found"),
+    ("customer", r"^tax ID not found in the customer registry"),
+    ("customer", r"^its tax IDs lead to different categories"),
     ("no_category", r"^no category fits"),
     ("attachment_unread", r"^an attachment could not be read"),
     ("failed", r"^classification failed"),
     ("no_result", r"^the classifier returned no result"),
     ("name_mismatch", r"^the name in the email differs"),
-    ("possible_customer", r"^the customer is only a possible match"),
-    ("no_customer", r"^no customer found in the registry"),
+    ("customer", r"^the customer is only a possible match"),
+    ("customer", r"^no customer found in the registry"),
     ("details_unread", r"^the customer details could not be read"),
     ("email_missing", r"^email not found in"),
     ("reset", r"^review reset by"),
