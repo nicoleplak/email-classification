@@ -49,9 +49,8 @@ def test_requests_become_rows_in_the_template_layout_with_unique_attachment_name
     assert (summary["requests"], summary["rows"]) == (1, 1)  # one row per request: the email is the attachment
     sheet = openpyxl.load_workbook(io.BytesIO(files[summary["file"]]))["Sheet1"]
     rows = list(sheet.iter_rows(values_only=True))
-    assert rows[0] == ("Y", "Y", "N", "Y", "Y", "Y", "C", "C", "C", "C")
-    assert rows[1][0] == "REQ_REFERENCE_NO" and rows[1][-1] == "ATCH_STORED_FILE_NAME"
-    first = dict(zip(rows[1], rows[2]))
+    assert rows[0][0] == "REQ_REFERENCE_NO" and rows[0][-1] == "ATCH_STORED_FILE_NAME"  # no Y/C/N row
+    first = dict(zip(rows[0], rows[1]))
     assert first["REQ_REFERENCE_NO"] == "LLM202611290001"
     assert first["REQT_DESC"] == "Προσκόμιση Εξουσιοδότησης Πληρεξουσίου Δικηγόρου"
     assert (first["REQ_STATUS_DESC"], first["VEND_INTCODE"], first["CUST_CIF"]) == ("Καταχώρηση Αιτήματος", "F073", "00123456")
@@ -62,9 +61,9 @@ def test_requests_become_rows_in_the_template_layout_with_unique_attachment_name
     store.create("cases", auto_case("d", [{**REQUEST, "code": "62"}, {"do": "reply", "template": "need_more_info"}]))
     summary, files = run(store, "2026-11-29T14:00:00")
     rows = list(openpyxl.load_workbook(io.BytesIO(files[summary["file"]]))["Sheet1"].iter_rows(values_only=True))
-    assert summary["requests"] == 1 and rows[2][0] == "LLM202611290002"
-    assert rows[2][8] == "Εξουσιοδότηση"  # both types are attached: the one that goes with the category
-    assert rows[2][3] == "Συλλογή Δικαιολογητικών"  # the reply asks the customer for documents
+    assert summary["requests"] == 1 and rows[1][0] == "LLM202611290002"
+    assert rows[1][8] == "Εξουσιοδότηση"  # both types are attached: the one that goes with the category
+    assert rows[1][3] == "Συλλογή Δικαιολογητικών"  # the reply asks the customer for documents
 
 
 def test_a_request_missing_a_mandatory_value_goes_to_the_exceptions_sheet(tmp_path):
@@ -74,7 +73,7 @@ def test_a_request_missing_a_mandatory_value_goes_to_the_exceptions_sheet(tmp_pa
     store.create("cases", case)
     summary, files = run(store, "2026-11-29T10:00:00")
     book = openpyxl.load_workbook(io.BytesIO(files[summary["file"]]))
-    assert summary["requests"] == 0 and book["Sheet1"].max_row == 2
+    assert summary["requests"] == 0 and book["Sheet1"].max_row == 1
     assert list(book["Εξαιρέσεις"].iter_rows(values_only=True))[1] == ("a", "45", "4000000000001", "VEND_INTCODE")
 
 

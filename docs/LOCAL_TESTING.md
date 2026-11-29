@@ -184,7 +184,7 @@ python tools\qualco_batch.py --out C:\emclf-data\qc     # try it: files to a fol
 python tools\qualco_batch.py                            # the real thing: C:\emclf-data\blob\gold\qualco\yyyy\mm\dd\
 ```
 
-`qc_requests_<time>.xlsx` in the `qc_file_template` layout (row 1 Y/C/N, row 2 the column names), one row per
+`qc_requests_<time>.xlsx` with the `qc_file_template` columns (row 1 the column names, no Y/C/N row), one row per
 request of the emails handled automatically or reviewed: `REQ_REFERENCE_NO` `LLM<yyyymmdd><nnnn>`, request
 description, status, SPV code, 8-digit customer code, account, and the email itself as `<reference>.eml` in
 `attachments\`. Requests missing a mandatory value are on the sheet «Εξαιρέσεις». Without `--out`, each request

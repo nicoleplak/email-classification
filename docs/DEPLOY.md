@@ -143,8 +143,8 @@ sheet «Δεδομένα» with every row. Query in Cosmos: `SELECT c.id, r.type
 
 ## Qualco request file
 
-After each run (`QUALCO_BATCH_ENABLED=true`) the job writes the new requests to file in Qualco as an Excel in the
-layout of `qc_file_template`, one row per request, with its email as `.eml`: `gold/qualco/yyyy/mm/dd/qc_requests_<stamp>.xlsx` and
+After each run (`QUALCO_BATCH_ENABLED=true`) the job writes the new requests to file in Qualco as an Excel with the
+columns of `qc_file_template` (row 1 the column names; the Y/C/N flags are not written), one row per request, with its email as `.eml`: `gold/qualco/yyyy/mm/dd/qc_requests_<stamp>.xlsx` and
 `gold/qualco/yyyy/mm/dd/attachments/`. Settings in `AI_email_classifier/inputs/qualco_batch.json`.
 
 | Column | Flag | Filled with |

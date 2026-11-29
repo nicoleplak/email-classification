@@ -153,14 +153,14 @@ def build(store, read_message: Callable[[dict], dict | None], *, date: str, star
 
 
 def workbook(rows: list[dict], exceptions: list[dict]) -> bytes:
-    """The template's layout: row 1 the Y/C/N flags, row 2 the column names, then the requests; text cells only."""
+    """Row 1 the column names, then the requests; text cells only. The Y/C/N flags of the template are not written
+    (they only decide which values are mandatory, see the sheet «Εξαιρέσεις»)."""
     from openpyxl import Workbook
 
     book = Workbook()
     sheet = book.active
     sheet.title = "Sheet1"
     names = [name for name, _ in CONFIG["columns"]]
-    sheet.append([flag for _, flag in CONFIG["columns"]])
     sheet.append(names)
     for row in rows:
         sheet.append([str(row.get(name) or "") for name in names])

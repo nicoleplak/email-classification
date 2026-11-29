@@ -1,7 +1,7 @@
 {
   "_comment": [
     "The Qualco request file (qc_file_template): one row per request to file, with its email attached as .eml.",
-    "columns: name and mandatory flag of each column, in the template's order (Y yes, C complementary, N no).",
+    "columns: name and mandatory flag of each column, in the template's order (Y yes, C complementary, N no); the flags decide what is mandatory and are not written in the file.",
     "reference: REQ_REFERENCE_NO; {date} = yyyymmdd of the batch, {seq} = running number of the request that day.",
     "statuses: REQ_STATUS_DESC values. 'Συλλογή Δικαιολογητικών' when the email's reply asks the customer for",
     "documents (templates in collect_templates), otherwise 'Καταχώρηση Αιτήματος'.",
