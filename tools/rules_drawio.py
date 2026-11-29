@@ -99,8 +99,11 @@ def flow_page() -> Page:
                      SIDE.replace(f"strokeColor={INK2}", f"strokeColor={OK}"))
     other = p.box(560, 460, 280, 80, two_lines("Χωρίς πελάτη", "προώθηση · φάκελος Outlook · τράπεζα · προσωπικό"), SIDE)
     portal = p.box(560, 595, 280, 50, two_lines("Πρότυπο Portal", "αντί για το αίτημα (π.χ. 113, 89, 119)"), TEMPLATE)
-    nmi_afm = p.box(560, 735, 280, 50, two_lines("Need more Info", "ζητάμε ΑΦΜ"), TEMPLATE)
-    nmi_acc = p.box(560, 875, 280, 50, two_lines("Need more Info", "ζητάμε αριθμό λογαριασμού"), TEMPLATE)
+    nmi_afm = p.box(560, 730, 280, 60, two_lines("Need more Info: ζητάμε ΑΦΜ", "χωρίς αίτημα και activity Qualco"), TEMPLATE)
+    nmi_acc = p.box(560, 880, 280, 60, two_lines("Need more Info: ζητάμε λογαριασμό",
+                                                 "το αίτημα μένει χωρίς λογαριασμό· τον επιλέγει ο ελεγκτής"), TEMPLATE)
+    reviewer = p.box(560, 805, 280, 60, two_lines("Ελεγκτής: «Αυτός είναι ο πελάτης»",
+                                                  "ή ΑΦΜ / λογαριασμός στον πίνακα δεδομένων → ξανά από το 5"), SIDE)
     tpl = p.box(560, 1110, 280, 110, "<b>Πρότυπα απάντησης</b><br><font style=\"font-size:12px\">1 Need more Info<br>2 Portal · 3 Eurobank"
                 "<br>4 Received / In Progress της κατηγορίας</font>", TEMPLATE)
     for a, b in ((start, d0), (s1, s2), (s2, s3), (s7, s8), (s8, s9), (s9, d10)):
@@ -113,16 +116,18 @@ def flow_page() -> Page:
     p.edge(d4, d5, "όχι, ή τεχνικό πρόβλημα")
     p.edge(d5, nmi_afm, "όχι")
     p.edge(d5, d6, "ναι")
-    p.edge(d6, nmi_acc, "όχι")
+    p.edge(d6, nmi_acc, "όχι: η κατηγορία θέλει λογαριασμό")
     p.edge(d6, s7, "ναι")
     p.edge(d10, auto, "ναι")
     p.edge(d10, review, "όχι")
     for side in (other, portal, nmi_afm, nmi_acc):
         p.edge(side, tpl, "", FEED, "exitX=1;exitY=0.5;entryX=1;entryY=0.5;")
     p.edge(tpl, s9, "μία απάντηση", FEED)
-    p.box(470, 1360, 390, 100, f"<font color=\"{INK2}\">Τα βήματα 4–8 ισχύουν για κάθε αίτημα Qualco, με τη σειρά του βήματος 2. "
+    p.edge(reviewer, d5, "επανυπολογισμός", FEED, "exitX=0;exitY=0.5;entryX=1;entryY=0.5;")
+    p.box(470, 1350, 390, 120, f"<font color=\"{INK2}\">Τα βήματα 4–8 ισχύουν για κάθε αίτημα Qualco, με τη σειρά του βήματος 2. "
           "Κωδικοί, _Cust και activities ανά αίτημα: σελίδα 6. Το Portal παρακάμπτεται με τεχνικό πρόβλημα ή όταν το "
-          "ίδιο email έχει αίτημα που δεν γίνεται στο Portal.</font>", TEXT)
+          "ίδιο email έχει αίτημα που δεν γίνεται στο Portal. Χωρίς πελάτη: μόνο Need more Info. Κατηγορίες «ανά SPV» / "
+          "«SPV»: ο λογαριασμός επιλέγεται με τους κανόνες (ανοιχτή υπόθεση, μικρότερος αριθμός).</font>", TEXT)
     return p
 
 
