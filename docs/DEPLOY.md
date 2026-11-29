@@ -156,7 +156,7 @@ layout of `qc_file_template`, one row per request, with its email as `.eml`: `go
 | VEND_INTCODE | Y | the account's SPV code (registry `PRTFL_CD`, else `SPVCODE` in spvmapping.csv) |
 | CUST_CIF | Y | the account owner's customer code (registry `CST_UNQ_CD`), 8 digits with leading zeros |
 | CASE_ACCOUNT_FOR_SEARCH | C | the account the request is on |
-| ATCH_FILE_NAME | C | the whole email as received, as a file: `<subject>.eml` (its attachments are inside) |
+| ATCH_FILE_NAME | C | the whole email as received, as a file: `<subject>.eml` (its attachments are inside). Emails imported from Outlook `.msg` are rebuilt as `.eml` from what was stored (`core/eml.py`); `tools/import_msg.py` also saves the `.eml` next to the `.msg` |
 | ATCH_TYPE | C | «Ασφαλιστήριο συμβόλαιο» or «Εξουσιοδότηση» when one of the email's attachments is one (the one that goes with the request's category first), else N/A |
 | ATCH_STORED_FILE_NAME | C | the email's copy in the batch: `<reference>.eml` |
 

@@ -76,3 +76,19 @@ def test_a_request_missing_a_mandatory_value_goes_to_the_exceptions_sheet(tmp_pa
     book = openpyxl.load_workbook(io.BytesIO(files[summary["file"]]))
     assert summary["requests"] == 0 and book["Sheet1"].max_row == 2
     assert list(book["Εξαιρέσεις"].iter_rows(values_only=True))[1] == ("a", "45", "4000000000001", "VEND_INTCODE")
+
+
+def test_an_email_imported_from_outlook_is_attached_as_a_rebuilt_eml(tmp_path, monkeypatch):
+    monkeypatch.setitem(MESSAGE, "eml_blob_path", None)
+    monkeypatch.setitem(MESSAGE, "msg_blob_path", "messages/import/x/message.msg")
+    store = LocalStore(tmp_path)
+    store.create("cases", auto_case("a", [REQUEST]))
+    summary, files = run(store, "2026-11-29T10:00:00")
+    eml = files["gold/qualco/2026/11/29/attachments/LLM202611290001.eml"]
+    import email
+    from email import policy
+
+    parsed = email.message_from_bytes(eml, policy=policy.default)
+    files_inside = {p.get_filename(): p.get_payload(decode=True) for p in parsed.walk() if p.get_filename()}
+    assert parsed["Subject"] == "Εξουσιοδότηση: δικηγόρος"
+    assert files_inside["Εξουσιοδότηση δικηγόρου.pdf"] == b"bytes of att/1.pdf"

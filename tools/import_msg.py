@@ -102,7 +102,7 @@ def convert(raw: bytes, upload) -> dict:
             sender_name, sender_address = parseaddr(msg.sender or (header.get("From") if header else "") or "")
             received = _utc(getattr(msg, "receivedTime", None) or msg.date)
             message_id = (msg.messageId or (header.get("Message-ID") if header else None) or f"<{email_key}@import>").strip()
-            attachments, warnings = [], []
+            attachments, warnings, attachment_data = [], [], []
             for number, attachment in enumerate(msg.attachments, 1):
                 name = attachment.getFilename() if hasattr(attachment, "getFilename") else (
                     attachment.longFilename or attachment.shortFilename or f"attachment{number}")
@@ -114,6 +114,7 @@ def convert(raw: bytes, upload) -> dict:
                     name = f"{name}.msg"
                 blob_name = f"attachments/import/{email_key}/{number:02d}_{safe_name(str(name))}"
                 upload(blob_name, data)
+                attachment_data.append(data)
                 attachments.append(
                     {
                         "id": f"{email_key}-a{number}",
@@ -134,7 +135,7 @@ def convert(raw: bytes, upload) -> dict:
             msg_blob = f"messages/import/{email_key}/message.msg"
             upload(msg_blob, raw)
             body_html = html or "<pre>" + text.replace("&", "&amp;").replace("<", "&lt;") + "</pre>"
-            return {
+            message = {
                 "id": email_key,
                 "internetMessageId": message_id,
                 "conversationId": email_key,
@@ -157,6 +158,14 @@ def convert(raw: bytes, upload) -> dict:
                 "eml_blob_path": None,
                 "source": "import",
             }
+            # The same email as .eml too, so every email can leave the system as .eml (Qualco file).
+            from core.eml import build_eml
+
+            stored = {a["blob_name"]: data for a, data in zip(attachments, attachment_data)}
+            eml_blob = f"messages/import/{email_key}/message.eml"
+            upload(eml_blob, build_eml(message, stored.__getitem__))
+            message["eml_blob_path"] = eml_blob
+            return message
         finally:
             msg.close()
 

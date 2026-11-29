@@ -97,7 +97,7 @@ def _attachment_type(action: dict, summaries: dict) -> str:
 
 def build(store, read_message: Callable[[dict], dict | None], *, date: str, start_seq: int = 0
           ) -> tuple[list[dict], list[dict], list[tuple[str, str]], dict[str, list[dict]]]:
-    """(rows, exceptions, attachments to copy as (blob name, stored name), new ledger entries per case)."""
+    """(rows, exceptions, emails to attach as (message, stored name), new ledger entries per case)."""
     summaries_of = lambda case: {a.get("filename"): a for a in  # noqa: E731
                                  (((case.get("payload") or {}).get("records") or [{}])[0].get("attachment_summaries") or [])}
     rows, exceptions, copies, ledger = [], [], [], {}
@@ -138,17 +138,16 @@ def build(store, read_message: Callable[[dict], dict | None], *, date: str, star
             ref = CONFIG["reference"].format(date=date, seq=seq)
             if message is None:
                 message = read_message(case) or {}
-            # The attachment is the whole email as it arrived (.eml, with its own attachments inside).
-            original = message.get("eml_blob_path") or message.get("msg_blob_path")
-            if not original:
+            # The attachment is the whole email as it arrived, as .eml with its own attachments inside. An email
+            # imported from Outlook (.msg only) is rebuilt as .eml from what was stored (core.eml).
+            if not message:
                 rows.append({"REQ_REFERENCE_NO": ref, **values})
             else:
-                suffix = Path(original).suffix or ".eml"
-                name = f"{_safe(message.get('subject') or case.get('subject') or 'email')[:80]}{suffix}"
-                stored = f"{ref}{suffix}"
+                name = f"{_safe(message.get('subject') or case.get('subject') or 'email')[:80]}.eml"
+                stored = f"{ref}.eml"
                 rows.append({"REQ_REFERENCE_NO": ref, **values, "ATCH_FILE_NAME": name,
                              "ATCH_TYPE": _attachment_type(action, summaries_of(case)), "ATCH_STORED_FILE_NAME": stored})
-                copies.append((original, stored))
+                copies.append((message, stored))
             ledger.setdefault(case["id"], []).append({"key": key, "ref": ref})
     return rows, exceptions, copies, ledger
 
@@ -192,8 +191,11 @@ def export(store, read_message: Callable[[dict], dict | None], download: Callabl
                "exceptions": len(exceptions), "file": None}
     if not rows and not exceptions:
         return summary
-    for blob_name, stored in copies:
-        upload(f"{folder}/attachments/{stored}", download(blob_name))
+    from core.eml import build_eml
+
+    for message, stored in copies:
+        original = message.get("eml_blob_path")
+        upload(f"{folder}/attachments/{stored}", download(original) if original else build_eml(message, download))
     summary["file"] = f"{folder}/qc_requests_{stamp}.xlsx"
     upload(summary["file"], workbook(rows, exceptions))
     if keep_ledger:
