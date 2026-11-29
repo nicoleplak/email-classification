@@ -1,6 +1,6 @@
 """The Qualco request file (qc_file_template): the requests to file, as an Excel batch for Qualco.
 
-One row per request and attachment of its email (one row without attachment columns when it has none):
+One row per request, with its email attached as .eml:
 
     REQ_REFERENCE_NO         Y  LLM01<yyyymmdd><seq>, one per request (inputs/qualco_batch.json "reference")
     REQT_DESC                Y  the request type's description (inputs/qualco_requests.json)
@@ -9,9 +9,9 @@ One row per request and attachment of its email (one row without attachment colu
     VEND_INTCODE             Y  the SPV code of the account (registry PRTFL_CD, else spvmapping.csv SPVCODE)
     CUST_CIF                 Y  the customer code, 8 digits (registry CST_UNQ_CD of the account's owner)
     CASE_ACCOUNT_FOR_SEARCH  C  the account the request is filed on
-    ATCH_FILE_NAME           C  the attachment's name in the email
-    ATCH_TYPE                C  Ασφαλιστήριο συμβόλαιο / Εξουσιοδότηση when detected, else N/A
-    ATCH_STORED_FILE_NAME    C  the attachment's unique name in the batch: <reference>_<nn>_<name>
+    ATCH_FILE_NAME           C  the email itself as a file: <subject>.eml (the original as received, attachments inside)
+    ATCH_TYPE                C  Ασφαλιστήριο συμβόλαιο / Εξουσιοδότηση when one of its attachments is one, else N/A
+    ATCH_STORED_FILE_NAME    C  the email's unique name in the batch: <reference>.eml
 
 Which requests: emails handled automatically (route AUTO, the rules' requests) and reviewed emails (the
 reviewer's final requests), with a customer, an account and no caveat. A request goes out once: the ledger
@@ -81,6 +81,20 @@ def _cif(u: dict, tax_id: str | None) -> str:
     return code.zfill(CONFIG["cif_digits"]) if code.isdigit() else code
 
 
+def _attachment_type(action: dict, summaries: dict) -> str:
+    """One type for the email: of the types the template knows, the one found among its attachments, the one that
+    goes with the request's category first (an authorization for Εξουσιοδοτήσεις); N/A when none was found."""
+    found = [CONFIG["attachment_types"][s.get("document_type")] for s in summaries.values()
+             if s.get("document_type") in CONFIG["attachment_types"] and s.get("relevance") != "irrelevant"]
+    if not found:
+        return CONFIG["attachment_type_other"]
+    category = (action.get("category") or "").lower()
+    for kind in found:
+        if kind.lower()[:8] in category or category[:8] in kind.lower():
+            return kind
+    return found[0]
+
+
 def build(store, read_message: Callable[[dict], dict | None], *, date: str, start_seq: int = 0
           ) -> tuple[list[dict], list[dict], list[tuple[str, str]], dict[str, list[dict]]]:
     """(rows, exceptions, attachments to copy as (blob name, stored name), new ledger entries per case)."""
@@ -124,17 +138,17 @@ def build(store, read_message: Callable[[dict], dict | None], *, date: str, star
             ref = CONFIG["reference"].format(date=date, seq=seq)
             if message is None:
                 message = read_message(case) or {}
-            attachments = [a for a in message.get("attachments") or [] if a.get("blob_name") and not a.get("isInline")]
-            summaries = summaries_of(case)
-            if not attachments:
+            # The attachment is the whole email as it arrived (.eml, with its own attachments inside).
+            original = message.get("eml_blob_path") or message.get("msg_blob_path")
+            if not original:
                 rows.append({"REQ_REFERENCE_NO": ref, **values})
-            for n, a in enumerate(attachments, 1):
-                stored = f"{ref}_{n:02d}_{_safe(a.get('name') or '')}"
-                kind = (summaries.get(a.get("name")) or {}).get("document_type")
-                rows.append({"REQ_REFERENCE_NO": ref, **values, "ATCH_FILE_NAME": a.get("name"),
-                             "ATCH_TYPE": CONFIG["attachment_types"].get(kind or "", CONFIG["attachment_type_other"]),
-                             "ATCH_STORED_FILE_NAME": stored})
-                copies.append((a["blob_name"], stored))
+            else:
+                suffix = Path(original).suffix or ".eml"
+                name = f"{_safe(message.get('subject') or case.get('subject') or 'email')[:80]}{suffix}"
+                stored = f"{ref}{suffix}"
+                rows.append({"REQ_REFERENCE_NO": ref, **values, "ATCH_FILE_NAME": name,
+                             "ATCH_TYPE": _attachment_type(action, summaries_of(case)), "ATCH_STORED_FILE_NAME": stored})
+                copies.append((original, stored))
             ledger.setdefault(case["id"], []).append({"key": key, "ref": ref})
     return rows, exceptions, copies, ledger
 

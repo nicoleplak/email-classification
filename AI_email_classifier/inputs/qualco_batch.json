@@ -1,6 +1,6 @@
 {
   "_comment": [
-    "The Qualco request file (qc_file_template): one row per request to file, per attachment of its email.",
+    "The Qualco request file (qc_file_template): one row per request to file, with its email attached as .eml.",
     "columns: name and mandatory flag of each column, in the template's order (Y yes, C complementary, N no).",
     "reference: REQ_REFERENCE_NO; {date} = yyyymmdd of the batch, {seq} = running number of the request that day.",
     "statuses: REQ_STATUS_DESC values. 'Συλλογή Δικαιολογητικών' when the email's reply asks the customer for",
@@ -9,17 +9,65 @@
     "routes: which emails' requests go out: AUTO (handled automatically) and REVIEWED (the reviewer's final actions)."
   ],
   "columns": [
-    ["REQ_REFERENCE_NO", "Y"], ["REQT_DESC", "Y"], ["REQ_COMMENT", "N"], ["REQ_STATUS_DESC", "Y"], ["VEND_INTCODE", "Y"],
-    ["CUST_CIF", "Y"], ["CASE_ACCOUNT_FOR_SEARCH", "C"], ["ATCH_FILE_NAME", "C"], ["ATCH_TYPE", "C"], ["ATCH_STORED_FILE_NAME", "C"]
+    [
+      "REQ_REFERENCE_NO",
+      "Y"
+    ],
+    [
+      "REQT_DESC",
+      "Y"
+    ],
+    [
+      "REQ_COMMENT",
+      "N"
+    ],
+    [
+      "REQ_STATUS_DESC",
+      "Y"
+    ],
+    [
+      "VEND_INTCODE",
+      "Y"
+    ],
+    [
+      "CUST_CIF",
+      "Y"
+    ],
+    [
+      "CASE_ACCOUNT_FOR_SEARCH",
+      "C"
+    ],
+    [
+      "ATCH_FILE_NAME",
+      "C"
+    ],
+    [
+      "ATCH_TYPE",
+      "C"
+    ],
+    [
+      "ATCH_STORED_FILE_NAME",
+      "C"
+    ]
   ],
-  "reference": "LLM01{date}{seq:04d}",
-  "statuses": {"default": "Καταχώρηση Αιτήματος", "collect": "Συλλογή Δικαιολογητικών"},
-  "collect_templates": ["need_more_info", "reversal_form", "health_declaration"],
+  "reference": "LLM{date}{seq:04d}",
+  "statuses": {
+    "default": "Καταχώρηση Αιτήματος",
+    "collect": "Συλλογή Δικαιολογητικών"
+  },
+  "collect_templates": [
+    "need_more_info",
+    "reversal_form",
+    "health_declaration"
+  ],
   "attachment_types": {
     "Ασφαλιστήριο": "Ασφαλιστήριο συμβόλαιο",
     "Εξουσιοδότηση / πληρεξούσιο": "Εξουσιοδότηση"
   },
   "attachment_type_other": "N/A",
   "cif_digits": 8,
-  "routes": ["AUTO", "REVIEWED"]
+  "routes": [
+    "AUTO",
+    "REVIEWED"
+  ]
 }

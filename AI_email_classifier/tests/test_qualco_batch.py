@@ -7,7 +7,7 @@ import openpyxl
 from core import qualco_batch
 from data.case_store import LocalStore
 
-MESSAGE = {"attachments": [
+MESSAGE = {"subject": "Εξουσιοδότηση: δικηγόρος", "eml_blob_path": "messages/x/message.eml", "attachments": [
     {"name": "Εξουσιοδότηση δικηγόρου.pdf", "blob_name": "att/1.pdf"},
     {"name": "logo.png", "blob_name": "att/logo.png", "isInline": True},  # inline images are not attachments
     {"name": "ασφαλιστήριο.pdf", "blob_name": "att/2.pdf"},
@@ -46,24 +46,24 @@ def test_requests_become_rows_in_the_template_layout_with_unique_attachment_name
     store.create("cases", auto_case("b", [{**REQUEST, "account": None, "caveat": "account_not_identified"}]))  # not fileable
     store.create("cases", auto_case("c", [{**REQUEST, "account": "9999"}], route="REVIEW"))  # not reviewed yet
     summary, files = run(store, "2026-11-29T10:00:00")
-    assert (summary["requests"], summary["rows"]) == (1, 2)
+    assert (summary["requests"], summary["rows"]) == (1, 1)  # one row per request: the email is the attachment
     sheet = openpyxl.load_workbook(io.BytesIO(files[summary["file"]]))["Sheet1"]
     rows = list(sheet.iter_rows(values_only=True))
     assert rows[0] == ("Y", "Y", "N", "Y", "Y", "Y", "C", "C", "C", "C")
     assert rows[1][0] == "REQ_REFERENCE_NO" and rows[1][-1] == "ATCH_STORED_FILE_NAME"
     first = dict(zip(rows[1], rows[2]))
-    assert first["REQ_REFERENCE_NO"] == "LLM01202611290001"
+    assert first["REQ_REFERENCE_NO"] == "LLM202611290001"
     assert first["REQT_DESC"] == "Προσκόμιση Εξουσιοδότησης Πληρεξουσίου Δικηγόρου"
     assert (first["REQ_STATUS_DESC"], first["VEND_INTCODE"], first["CUST_CIF"]) == ("Καταχώρηση Αιτήματος", "F073", "00123456")
     assert (first["CASE_ACCOUNT_FOR_SEARCH"], first["ATCH_TYPE"]) == ("4000000000001", "Εξουσιοδότηση")
-    assert first["ATCH_STORED_FILE_NAME"] == "LLM01202611290001_01_Εξουσιοδότηση_δικηγόρου.pdf"
-    assert dict(zip(rows[1], rows[3]))["ATCH_TYPE"] == "Ασφαλιστήριο συμβόλαιο"
-    assert files["gold/qualco/2026/11/29/attachments/LLM01202611290001_01_Εξουσιοδότηση_δικηγόρου.pdf"] == b"bytes of att/1.pdf"
+    assert (first["ATCH_FILE_NAME"], first["ATCH_STORED_FILE_NAME"]) == ("Εξουσιοδότηση_δικηγόρος.eml", "LLM202611290001.eml")
+    assert files["gold/qualco/2026/11/29/attachments/LLM202611290001.eml"] == b"bytes of messages/x/message.eml"
     # Sent once: the next batch the same day has only the new request, with the next number.
     store.create("cases", auto_case("d", [{**REQUEST, "code": "62"}, {"do": "reply", "template": "need_more_info"}]))
     summary, files = run(store, "2026-11-29T14:00:00")
     rows = list(openpyxl.load_workbook(io.BytesIO(files[summary["file"]]))["Sheet1"].iter_rows(values_only=True))
-    assert summary["requests"] == 1 and rows[2][0] == "LLM01202611290002"
+    assert summary["requests"] == 1 and rows[2][0] == "LLM202611290002"
+    assert rows[2][8] == "Εξουσιοδότηση"  # both types are attached: the one that goes with the category
     assert rows[2][3] == "Συλλογή Δικαιολογητικών"  # the reply asks the customer for documents
 
 

@@ -144,21 +144,21 @@ sheet «Δεδομένα» with every row. Query in Cosmos: `SELECT c.id, r.type
 ## Qualco request file
 
 After each run (`QUALCO_BATCH_ENABLED=true`) the job writes the new requests to file in Qualco as an Excel in the
-layout of `qc_file_template`, with their attachments: `gold/qualco/yyyy/mm/dd/qc_requests_<stamp>.xlsx` and
+layout of `qc_file_template`, one row per request, with its email as `.eml`: `gold/qualco/yyyy/mm/dd/qc_requests_<stamp>.xlsx` and
 `gold/qualco/yyyy/mm/dd/attachments/`. Settings in `AI_email_classifier/inputs/qualco_batch.json`.
 
 | Column | Flag | Filled with |
 |---|---|---|
-| REQ_REFERENCE_NO | Y | `LLM01<yyyymmdd><nnnn>`: one per request, numbered per day |
+| REQ_REFERENCE_NO | Y | `LLM<yyyymmdd><nnnn>`: one per request, numbered per day |
 | REQT_DESC | Y | the request type's description (qualco_requests.json) |
 | REQ_COMMENT | N | category and email id |
 | REQ_STATUS_DESC | Y | «Καταχώρηση Αιτήματος»; «Συλλογή Δικαιολογητικών» when the email's reply asks for documents (Need more Info, reversal form, health declaration) |
 | VEND_INTCODE | Y | the account's SPV code (registry `PRTFL_CD`, else `SPVCODE` in spvmapping.csv) |
 | CUST_CIF | Y | the account owner's customer code (registry `CST_UNQ_CD`), 8 digits with leading zeros |
 | CASE_ACCOUNT_FOR_SEARCH | C | the account the request is on |
-| ATCH_FILE_NAME | C | the attachment's name in the email; one row per attachment, the request repeated |
-| ATCH_TYPE | C | «Ασφαλιστήριο συμβόλαιο» or «Εξουσιοδότηση» when the document type says so, else N/A |
-| ATCH_STORED_FILE_NAME | C | unique copy in the batch: `<reference>_<nn>_<name>` |
+| ATCH_FILE_NAME | C | the whole email as received, as a file: `<subject>.eml` (its attachments are inside) |
+| ATCH_TYPE | C | «Ασφαλιστήριο συμβόλαιο» or «Εξουσιοδότηση» when one of the email's attachments is one (the one that goes with the request's category first), else N/A |
+| ATCH_STORED_FILE_NAME | C | the email's copy in the batch: `<reference>.eml` |
 
 - Requests of emails handled automatically, and the final requests of reviewed emails, with a customer, an
   account and no caveat. Activities, replies, folders and forwards are not in the file.
