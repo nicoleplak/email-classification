@@ -482,7 +482,7 @@ def understand(
         answer["flags"],
         lookup["facts"],
         has_contract=any(e["type"] in ("contract", "account") for e in extracted),
-        best_guess=True,
+        best_guess=False,
     )
     for action in actions:
         action["reasons"] = explain(action)

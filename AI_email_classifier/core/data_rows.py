@@ -122,7 +122,7 @@ def redecide(u: dict[str, Any], rows: list[dict[str, Any]], registry: Registry, 
                                 if a["spv"].upper() in wanted or str(a.get("spvCode") or "").upper() in wanted})
     flags = {f: True for f in u.get("flags") or []}
     actions = decide(list(dict.fromkeys(c for c in categories if c)), flags, facts,
-                     has_contract=any(r["type"] in ("contract", "account") for r in active), best_guess=True)
+                     has_contract=any(r["type"] in ("contract", "account") for r in active), best_guess=False)
     for action in actions:
         action["reasons"] = explain(action)
     return {

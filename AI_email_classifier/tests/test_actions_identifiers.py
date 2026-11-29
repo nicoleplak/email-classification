@@ -125,7 +125,9 @@ def test_open_cases_and_3869_accounts_come_first_when_picking_one():
 
 def test_account_mode_needs_the_account():
     actions = decide([COPIES], {}, NO_PORTAL_CUSTOMER)
-    assert not of(actions, "request") and reply(actions) == "need_more_info"
+    # Asks for the account; the request stays, without an account, for the reviewer to place or drop.
+    assert only(actions)["caveat"] == "account_not_identified" and not only(actions).get("account")
+    assert reply(actions) == "need_more_info"
     ask = only(actions, "ask_identification")
     assert ask["missing"] == ["account"] and "account_not_identified" in ask["because"]
     assert "δανειακού λογαριασμού" in ask["text"]
@@ -158,9 +160,17 @@ def test_unidentified_request_asks_for_the_tax_id():
     assert [a["do"] for a in actions] == ["ask_identification"] and actions[0]["missing"] == ["afm"]
 
 
-def test_not_in_registry_goes_to_staff():
+def test_not_in_registry_asks_for_the_right_details_without_a_request():
     actions = decide([COPIES], {}, {"identified": True})
-    assert (only(actions, "manual")["note"], reply(actions)) == ("not in registry", "received")
+    assert [a["do"] for a in actions] == ["ask_identification"] and reply(actions) == "need_more_info"
+    assert actions[0]["because"] == ["not_in_registry"]
+
+
+# Customer not identified: only the Need more Info reply; no Qualco request or activity until it is.
+def test_without_the_customer_no_qualco_request_or_activity_is_proposed():
+    for customer in ({}, {"identified": True}):
+        actions = decide([AUTH], {}, customer)
+        assert not of(actions, "request") and not of(actions, "activity") and reply(actions) == "need_more_info"
 
 
 def test_best_guess_keeps_the_request_with_a_caveat_and_asks():

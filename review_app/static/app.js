@@ -41,7 +41,7 @@ const T = {
     registryLoading: "Φόρτωση μητρώου πελατών… ο επανυπολογισμός θα είναι διαθέσιμος σε λίγο",
     registryFailed: "Το μητρώο πελατών δεν φορτώθηκε ({e}): τα στοιχεία αποθηκεύονται χωρίς επανυπολογισμό",
     registryOff: "Το μητρώο πελατών δεν φορτώνεται εδώ (REVIEW_REGISTRY): τα στοιχεία αποθηκεύονται χωρίς επανυπολογισμό",
-    reasonDetails: "Λεπτομέρειες", reasonFilter: "Λόγος ελέγχου", reasonAll: "Όλοι οι λόγοι", markFilter: "Σήμανση", markAll: "Όλα",
+    useCustomer: "Αυτός είναι ο πελάτης: υπολογισμός ενεργειών", reasonDetails: "Λεπτομέρειες", reasonFilter: "Λόγος ελέγχου", reasonAll: "Όλοι οι λόγοι", markFilter: "Σήμανση", markAll: "Όλα",
     markERB: "ERB", markERBTip: "Το email ή συνημμένο αναφέρει τη Eurobank", erbWhere: "Η Eurobank αναφέρεται",
     reviewReason: "Λόγος ελέγχου", reviewedReason: "Πήγε για έλεγχο επειδή",
     byRule: "Κανόνας", byRuleTip: "Επιλέχθηκε από κανόνα (inputs/forced_categories.json), όχι από το μοντέλο",
@@ -183,7 +183,7 @@ const T = {
     registryLoading: "Loading the customer registry… recalculation will be available shortly",
     registryFailed: "The customer registry did not load ({e}): data is saved without recalculation",
     registryOff: "The customer registry is not loaded here (REVIEW_REGISTRY): data is saved without recalculation",
-    reasonDetails: "Details", reasonFilter: "Review reason", reasonAll: "All reasons", markFilter: "Mark", markAll: "All",
+    useCustomer: "This is the customer: recalculate actions", reasonDetails: "Details", reasonFilter: "Review reason", reasonAll: "All reasons", markFilter: "Mark", markAll: "All",
     markERB: "ERB", markERBTip: "The email or an attachment names Eurobank", erbWhere: "Eurobank is named",
     reviewReason: "Review reason", reviewedReason: "Went to review because",
     byRule: "Rule", byRuleTip: "Chosen by a rule (inputs/forced_categories.json), not by the model",
@@ -962,7 +962,9 @@ const editing = (c) => c.status !== "REVIEWED" || S.forceEdit;
 const finalCategoryNow = (c) => S.choice === "accept" ? c.modelCategory : S.choice === "other" ? S.pick : NO_MATCH;
 const actionText = (a) => `${ACTION[lang][a.do] || a.do}${[].concat(a.to || []).length ? " → " + [].concat(a.to).join(", ") : ""}`;
 const codesOf = (a) => [a.open, a.closed, ...(a.codes || [])].filter(Boolean).filter((x, i, arr) => arr.indexOf(x) === i);
-const asChoice = (a, source) => ({ ...a, to: a.to ? [].concat(a.to) : [], codes: a.codes || [], source, on: true });
+// A request still without its account starts unticked: picking the account ticks it.
+const asChoice = (a, source) => ({ ...a, to: a.to ? [].concat(a.to) : [], codes: a.codes || [], source,
+  on: !(a.caveat === "account_not_identified" && !a.account) });
 
 function reviewForm(c) {
   if (S.choice === null) {
@@ -1041,7 +1043,7 @@ function accountLine(a, u, editable) {
       // A closed case takes the _cust request, when the rule has one.
       const code = x.state === "closed" && a.closedCode ? a.closedCode : a.openCode || a.code;
       activitiesOf(a).forEach((act) => Object.assign(act, { account: x.account, spv: x.spv, accountState: x.state, forRequest: code }));
-      Object.assign(a, { account: x.account, spv: x.spv, accountState: x.state, code, codes: [code],
+      Object.assign(a, { on: true, account: x.account, spv: x.spv, accountState: x.state, code, codes: [code],
         codeName: (S.codeNames || {})[code] || a.codeName, caveat: a.caveat === "account_not_identified" ? null : a.caveat });
       renderCase();
     } },
@@ -1277,10 +1279,21 @@ function customerCard(u) {
     const pick = h("select", { id: "possible-pick", "aria-label": t("possibleCustomers", { n: possible.length }), onchange: (e) => {
       const i = e.target.value;
       S.possibleSel = { id: caseId, i };
-      shown.replaceChildren(i === "" ? "" : personCard(possible[+i]));
+      shown.replaceChildren(i === "" ? "" : withUse(possible[+i]));
     } }, h("option", { value: "", text: t("possiblePick") }),
     ...possible.map((c, i) => h("option", { value: String(i), selected: String(i) === kept ? true : null, text: `${c.name || "—"} · ${t("taxId")} ${c.taxId} · ${matchedText(c)}` })));
-    if (kept !== "" && possible[+kept]) shown.append(personCard(possible[+kept]));
+    // "This is the customer": the tax ID goes into the data table and customer, requests and accounts are worked out again.
+    const useIt = (c) => editing(S.detail.case) ? h("button", { type: "button", class: "primary use-customer", text: t("useCustomer"),
+      onclick: (e) => {
+        const cs = S.detail.case;
+        if (!S.rows || S.rowsFor !== cs.id) { S.rows = (S.detail.data || []).map((r) => ({ ...r })); S.rowsFor = cs.id; }
+        if (!S.rows.some((r) => r.type === "afm" && r.value === c.taxId && r.status !== "removed"))
+          S.rows.push({ type: "afm", value: c.taxId, role: "debtor", identifiesCase: true, status: "added", source: { kind: "user" } });
+        else S.rows.forEach((r) => { if (r.type === "afm" && r.value === c.taxId) r.identifiesCase = true; });
+        saveData(cs, e.currentTarget);
+      } }) : "";
+    const withUse = (c) => h("div", {}, personCard(c), useIt(c));
+    if (kept !== "" && possible[+kept]) shown.append(withUse(possible[+kept]));
     body.push(h("div", { class: "possible" }, h("label", { class: "field", for: "possible-pick" },
       h("span", { text: t("possibleCustomers", { n: possible.length }) }), pick), shown));
   }

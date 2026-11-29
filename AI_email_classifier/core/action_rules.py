@@ -406,6 +406,10 @@ def decide(
                 action[key] = rule[key]
         if action["do"] == "activity" and rule.get("codes"):
             action["codes"] = list(rule["codes"])
+        if action["do"] == "activity" and not best_guess and not (customer.get("identified") and customer.get("known")):
+            # A Qualco activity is logged on the customer's case: without the customer it waits for the details.
+            missing.append("afm")
+            continue
         if action["do"] != "request":
             actions.append(action)
             continue
@@ -426,20 +430,20 @@ def decide(
                 action["caveat"] = "not_in_registry"
                 because.append("guess_not_in_registry")
             else:
-                action = {"category": category, "do": "manual", "note": "not in registry",
-                          "because": [*because, "not_in_registry"]}
+                # The tax ID or account is not in the registry: ask the sender for the right details.
+                missing.append("afm")
+                action = {"category": category, "do": "ask_identification", "because": [*because, "not_in_registry"]}
             actions.append(action)
             continue
         targets, why, ask = select_accounts(spec.get("accounts"), customer.get("accounts") or [],
                                             customer.get("named_accounts") or [], bool(flags.get("all_debts")),
                                             bool(spec.get("prefer_3869")), customer.get("spv_hint"))
         if targets is None:
+            # The customer is known but this category needs the account and the email does not say which: ask for
+            # it, and keep the request (and its activity) for the reviewer to put on an account or leave out.
             missing.append(ask)
-            if best_guess:
-                action["caveat"] = "account_not_identified"
-                because.extend([*why, "guess_account_not_identified"])
-            else:
-                action = {"category": category, "do": "ask_identification", "because": [*because, *why]}
+            action["caveat"] = "account_not_identified"
+            because.extend([*why, "guess_account_not_identified"])
             actions.append(action)
             continue
         for account in targets:
@@ -470,7 +474,7 @@ def decide(
     if missing or asks:
         actions = [a for a in actions if a["do"] != "ask_identification"]
         why = [k for a in [*asks, *actions] for k in a["because"]
-               if k in ("not_identified", "account_not_identified", "spv_not_identified", "guess_not_identified")]
+               if k in ("not_identified", "not_in_registry", "account_not_identified", "spv_not_identified", "guess_not_identified")]
         why = [{"guess_not_identified": "not_identified"}.get(k, k) for k in why]
         actions.append({"category": (asks or actions or [{"category": None}])[0]["category"], "do": "ask_identification",
                         "template": "need_more_info", "missing": list(dict.fromkeys(missing or ["afm"])),
