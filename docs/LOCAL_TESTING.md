@@ -173,6 +173,9 @@ python tools\check_extraction.py --limit 20
 python tools\check_extraction.py --case 20261116T183529Z_c4ea6bd8   # one email in detail
 ```
 
+`--ocr C:\path\file.pdf` sends one file to Document Intelligence as the classifier does and prints the exact
+error, or how many pages and characters it read (save the attachment from the review app with «Λήψη»).
+
 Per email: attachments, how many were read (OCR text saved), the tax IDs / accounts / contract numbers / RF codes
 the pattern search finds in their text, and what the case shows. `read` 0 means a document was never read; numbers
 in the text but not on the case mean the case was classified before a fix, so classify again (3e).
@@ -260,6 +263,7 @@ date.
 | Server prints `(0 emails)` | nothing classified in that folder yet, or the wrong folder | for the demo: `python tools\local_demo.py --serve-only`; for real emails: step 3c |
 | The app shows only demo emails | the server reads `local_data\` instead of `.env` | start it with `python review_app\server.py` in a new terminal (not `local_demo.py`) |
 | Blank page or a spinner that never stops | old version of the code | use the latest version, then Ctrl+F5 in the browser |
+| `EXTRACTION_FAILED` for an attachment | Document Intelligence returned an error (wrong DOC_INTEL key / endpoint, file too large or too many pages for the pricing tier, password-protected PDF) | `check_extraction.py --case <id>` shows the error; `--ocr <file>` tries the file alone |
 | Tax IDs, accounts, contract numbers or RF codes of an attachment missing from «Δεδομένα email και εγγράφων» | the attachment was not read, the reading step failed, or the number has an unusual shape | step 5a; add the value by hand in the table and press «Αποθήκευση και επανυπολογισμός» |
 | «Αποθήκευση και επανυπολογισμός» only saves | the registry is still loading, or was not found | wait for `Registry ready` in the server's terminal; the registry must be in `C:\emclf-data\blob\in\` (3b `--registry`) or `REGISTRY_CSV` |
 | The Qualco file has requests on «Εξαιρέσεις» | a mandatory value is missing: SPV code (`PRTFL_CD`), customer code (`CST_UNQ_CD`) or the account | check the registry row of that account; add the SPV to `spvmapping.csv` |

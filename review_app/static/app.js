@@ -50,7 +50,7 @@ const T = {
     possibleCustomers: "Πιθανοί πελάτες ({n})", possiblePick: "Επιλέξτε πιθανό πελάτη για λεπτομέρειες",
     possibleOnly: "Δεν βρέθηκε επιβεβαιωμένος πελάτης από ΑΦΜ ή λογαριασμό.",
     banksNamed: "Eurobank / SPV στο email", spvPointed: "δείχνει SPV {s}",
-    attachmentsCard: "Συνημμένα", attType: "Τύπος εγγράφου", attLender: "Τράπεζα", attRelevance: "Σχετικό",
+    attachmentsCard: "Συνημμένα", attUnread: "Δεν διαβάστηκε", attType: "Τύπος εγγράφου", attLender: "Τράπεζα", attRelevance: "Σχετικό",
     rel_relevant: "ναι", rel_possibly_relevant: "ίσως", rel_irrelevant: "όχι", rel_unknown: "—",
     aboutPerson: "Το email αφορά", people: "Πρόσωπα στο email",
     confirmed: "Επιβεβαιωμένος", possible: "Πιθανός", matchedOn: "Ταίριαξε με",
@@ -192,7 +192,7 @@ const T = {
     possibleCustomers: "Possible customers ({n})", possiblePick: "Pick a possible customer for details",
     possibleOnly: "No customer confirmed by tax ID or account.",
     banksNamed: "Eurobank / SPV in the email", spvPointed: "points at SPV {s}",
-    attachmentsCard: "Attachments", attType: "Document type", attLender: "Bank", attRelevance: "Relevant",
+    attachmentsCard: "Attachments", attUnread: "Not read", attType: "Document type", attLender: "Bank", attRelevance: "Relevant",
     rel_relevant: "yes", rel_possibly_relevant: "maybe", rel_irrelevant: "no", rel_unknown: "—",
     aboutPerson: "The email is about", people: "People in the email",
     confirmed: "Confirmed", possible: "Possible", matchedOn: "Matched on",
@@ -853,9 +853,17 @@ function banksLine(u) {
 
 /* Each attachment: what kind of document it is, the bank it names, and a short summary. */
 function attachmentsCard(c) {
-  const items = ((((c.payload || {}).records || [])[0] || {}).attachment_summaries) || [];
-  if (!items.length) return "";
-  return card(t("attachmentsCard"), String(items.length), ...items.map((a) => h("div", { class: "attrow" },
+  const rec = (((c.payload || {}).records || [])[0] || {});
+  const items = rec.attachment_summaries || [];
+  // Attachments that could not be read, with why: the email went to review for them.
+  const failed = (rec.attachment_records || []).filter((r) => r.status && r.status !== "ANALYZED");
+  if (!items.length && !failed.length) return "";
+  return card(t("attachmentsCard"), String(items.length + failed.length),
+    ...failed.map((r) => h("div", { class: "attrow" },
+      h("div", { class: "row" }, sourceChip({ kind: "attachment", file: r.filename, page: 1 }),
+        h("span", { class: "pill bad", text: t("attUnread") })),
+      h("p", { class: "small caveat", text: (r.warnings || []).join("; ") || r.status }))),
+    ...items.map((a) => h("div", { class: "attrow" },
     h("div", { class: "row" }, sourceChip({ kind: "attachment", file: a.filename, page: 1 }),
       h("span", { class: "pill plain", title: t("attType"), text: a.document_type || "—" }),
       a.lender ? h("span", { class: "small", text: `${t("attLender")}: ${a.lender}` }) : "",

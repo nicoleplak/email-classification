@@ -10,6 +10,7 @@ and why, when the reading step failed. Reads LOCAL_STORE_DIR and LOCAL_BLOB_DIR 
     python tools/check_extraction.py               # every classified email, newest first, plus totals
     python tools/check_extraction.py --limit 20
     python tools/check_extraction.py --case 20261116T183529Z_c4ea6bd8   # one email in detail
+    python tools/check_extraction.py --ocr C:\\path\\to\\file.pdf          # read one file with Document Intelligence
 """
 
 from __future__ import annotations
@@ -72,18 +73,47 @@ def check(case: dict, blob, run_message) -> dict:
             where = "att" if any((s or {}).get("kind") == "attachment" for s in e.get("sources") or []) else "email"
             on_case[(e["type"], where)] += 1
     records = (case.get("payload") or {}).get("records") or [{}]
-    failed = [f"{r.get('filename')}: {r.get('status')}" for r in records[0].get("attachment_records") or []
-              if r.get("status") not in (None, "ANALYZED")]
+    failed = [f"{r.get('filename')}: {r.get('status')}" + (f" — {'; '.join(r.get('warnings'))}" if r.get("warnings") else "")
+              for r in records[0].get("attachment_records") or [] if r.get("status") not in (None, "ANALYZED")]
     return {"id": case["id"], "attachments": len(attachments), "read": len(texts), "in_text": in_text, "on_case": on_case,
             "error": u.get("error"), "failed": failed, "texts": texts, "names": [a.get("name") for a in attachments],
             "extracted": u.get("extracted") or []}
+
+
+def ocr(path: Path) -> int:
+    """One file through Document Intelligence, as the classifier sends it; prints the error or the start of the text."""
+    from azure.ai.documentintelligence import DocumentIntelligenceClient
+    from azure.ai.documentintelligence.models import AnalyzeDocumentRequest
+    from azure.core.credentials import AzureKeyCredential
+
+    endpoint, key = os.getenv("DOC_INTEL_ENDPOINT", ""), os.getenv("DOC_INTEL_API_KEY", "")
+    print(f"Document Intelligence: {endpoint or 'DOC_INTEL_ENDPOINT is not set'}; key {'set' if key else 'NOT set'}")
+    data = path.read_bytes()
+    print(f"File: {path.name}, {len(data) / 1048576:.1f} MB")
+    try:
+        client = DocumentIntelligenceClient(endpoint, AzureKeyCredential(key))
+        result = client.begin_analyze_document(model_id=os.getenv("DOCUMENT_INTELLIGENCE_MODEL", "prebuilt-layout"),
+                                               body=AnalyzeDocumentRequest(bytes_source=data),
+                                               output_content_format="markdown").result()
+    except Exception as exc:  # noqa: BLE001
+        print(f"FAILED: {type(exc).__name__}: {exc}")
+        return 1
+    text = str(getattr(result, "content", "") or "")
+    pages = len(getattr(result, "pages", None) or [])
+    print(f"Read {pages} page(s), {len(text)} characters. Start:\n")
+    print(text[:1500])
+    return 0
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--limit", type=int, default=0, help="only the newest N emails")
     parser.add_argument("--case", help="one email, in detail")
+    parser.add_argument("--ocr", help="a local file: send it to Document Intelligence (DOC_INTEL_* in .env) and show the result")
     args = parser.parse_args()
+
+    if args.ocr:
+        return ocr(Path(args.ocr))
 
     from data import blob_output as blob
     from data.case_store import open_store

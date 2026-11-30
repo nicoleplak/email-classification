@@ -250,7 +250,8 @@ class AttachmentProcessor:
             {afm for record in records for afm in record.get("extracted_afms", [])}
         )
         evidence_text = self._build_evidence_text(records)
-        requires_review = bool(failures and self._email_mentions_attachment(email))
+        # An attachment that could not be read always needs a person: it may hold the request or the customer's details.
+        requires_review = bool(failures)
         warnings = [
             warning for record in records for warning in record.get("warnings", [])
         ]
@@ -454,13 +455,24 @@ class AttachmentProcessor:
                     continue
             return content.decode("utf-8", errors="replace")
 
-        poller = self.document_client.begin_analyze_document(
-            model_id=self.config.document_intelligence_model,
-            body=AnalyzeDocumentRequest(bytes_source=content),
-            output_content_format="markdown",
-        )
-        result = poller.result()
-        return str(getattr(result, "content", "") or "")
+        last: Exception | None = None
+        for attempt in range(2):  # one retry: Document Intelligence sometimes fails once and then works
+            try:
+                poller = self.document_client.begin_analyze_document(
+                    model_id=self.config.document_intelligence_model,
+                    body=AnalyzeDocumentRequest(bytes_source=content),
+                    output_content_format="markdown",
+                )
+                result = poller.result()
+                return str(getattr(result, "content", "") or "")
+            except Exception as exc:  # noqa: BLE001 - reported with its message on the attachment
+                last = exc
+                logger.warning("Document Intelligence attempt %s failed: %s", attempt + 1, exc)
+                if attempt == 0:
+                    import time
+
+                    time.sleep(3)
+        raise RuntimeError(f"Document Intelligence: {type(last).__name__}: {last}") from last
 
     def _analyze_attachment(
         self,
