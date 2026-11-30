@@ -850,7 +850,7 @@ SENDER_TEXT = {"external": "Εξωτερικός", "internal": "Εσωτερικ
 OUTCOME_TEXT = {"accepted": "Σωστή", "changed": "Άλλαξε", "none_fits": "No Match Found", "same": "Χωρίς αλλαγή"}
 REASON_TEXT = {
     "low_confidence": "Χαμηλή βεβαιότητα", "customer": "Δεν ταυτοποιήθηκε πελάτης (ΑΦΜ / λογαριασμός)",
-    "no_category": "No Match Found",
+    "no_category": "No Match Found", "by_rule": "Κατηγορία από κανόνα (το μοντέλο δεν βρήκε)",
     "attachment_unread": "Συνημμένο δεν διαβάστηκε", "failed": "Η ταξινόμηση απέτυχε", "no_result": "Χωρίς αποτέλεσμα",
     "name_mismatch": "Το όνομα διαφέρει",
     "details_unread": "Στοιχεία πελάτη δεν διαβάστηκαν", "email_missing": "Λείπει το email", "reset": "Επαναφορά ελέγχου",

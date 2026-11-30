@@ -63,6 +63,9 @@ The email's principal request is already classified as: {principal}.
 - identifies_case: true only if doValue should use this value to find the loan case this email is about.
   Several values can identify the same case (co-debtors, an AFM and an account of the same loan): mark each.
   A lawyer's, notary's or company's tax ID does not identify the case unless they write about their own loan.
+  In an insurance policy or a contract, the insured person, the contracting party (Συμβαλλόμενος,
+  Ασφαλιζόμενος) and the borrower are the debtor side (debtor or co_debtor): their tax IDs identify the case;
+  the insurer's, the agent's (Συνεργάτης, Ασφαλιστικός διαμεσολαβητής) and the bank's are other_party.
   If the debtor died, the deceased debtor's AFM identifies the case; an heir's only when that is absent.
   Deceased or heir: the deceased debtor (deceased_debtor) is the person who died: written next to
   αποβιώσας/αποβιώσαντος, θανών/θανόντος, εκλιπών/εκλιπόντος, ο/η μακαρίτης, απεβίωσε, "του αποβιώσαντος
@@ -428,14 +431,32 @@ def understand(
         for p in people
         if p["principal"] or p["role"] in PERSON_ROLES
     ]
-    lookup = find_customers(
-        registry,
-        history,
-        tax_ids=[e for e in evidence({"afm"}) if afm_checksum_valid(e["value"])],
-        accounts=evidence({"account", "contract", "payment_code"}),
-        emails=[{"value": e["value"], "where": e["sources"][0]} for e in emails],
-        names=names,
-    )
+    def search(tax_ids: list[dict]) -> dict:
+        return find_customers(
+            registry,
+            history,
+            tax_ids=tax_ids,
+            accounts=evidence({"account", "contract", "payment_code"}),
+            emails=[{"value": e["value"], "where": e["sources"][0]} for e in emails],
+            names=names,
+        )
+
+    lookup = search([e for e in evidence({"afm"}) if afm_checksum_valid(e["value"])])
+    if not any(c["status"] == "confirmed" for c in lookup["customers"]):
+        # The reader marked no tax ID as the customer's, or none was in the registry: try every other valid tax ID
+        # in the email and its documents (insurer, agent, notary and lawyer are not doValue customers, so only the
+        # debtor's can match), never doValue's or an authority's.
+        others = [{"value": e["value"], "where": e["sources"][0] if e["sources"] else {}, "rank": 2, "role": e["role"]}
+                  for e in extracted if e["type"] == "afm" and e["checked"] and not e["identifiesCase"]
+                  and e["role"] not in ("dovalue_or_bank", "authority")]
+        if others:
+            retry = search([e for e in evidence({"afm"}) if afm_checksum_valid(e["value"])] + others)
+            if any(c["status"] == "confirmed" for c in retry["customers"]):
+                lookup = retry
+                found = {m["value"] for c in retry["customers"] if c["status"] == "confirmed" for m in c["matchedOn"]}
+                for e in extracted:
+                    if e["type"] == "afm" and e["value"] in found:
+                        e["identifiesCase"], e["method"] = True, e["method"] + " + registry"
     # Banks and funds named in the email or its attachments (not in earlier messages, which may be doValue's):
     # Eurobank flags the email ERB, and a bank or SPV name narrows which of the customer's SPVs gets the request.
     own_text = [d for d in docs if d["where"].get("kind") != "thread"]

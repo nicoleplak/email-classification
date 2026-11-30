@@ -405,6 +405,10 @@ def _classify_one(store, blob, processor, understand_fn, threshold, now_fn, clf_
         if route == "REVIEW" and identification_waived(understanding):
             reasons = [r for r in reasons if r not in REVIEW_STATUSES.values()]
             route = "REVIEW" if reasons else "AUTO"
+        if understanding and understanding.get("principalByRule") and "no category fits" in reasons:
+            # The model found nothing, a rule did (a policy or an authorization attached, a board member named).
+            reasons = [r if r != "no category fits" else
+                       "the category was set by a rule (an attachment's type or a name), the model found none" for r in reasons]
         extra = understanding_reasons(understanding)
         if extra and route == "AUTO":
             route = "REVIEW"

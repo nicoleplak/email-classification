@@ -134,7 +134,7 @@ const T = {
     mCount: "Φορές", mNoReviews: "Δεν υπάρχουν ακόμη ελεγμένα email σε αυτή την περίοδο.", mNone: "—",
     mOfReviewed: "των ελεγμένων με προτάσεις", mAllCats: "Όλες οι κατηγορίες ({n})", mFewerCats: "Μόνο οι 10 συχνότερες",
     rs_low_confidence: "Χαμηλή βεβαιότητα", rs_customer: "Δεν ταυτοποιήθηκε πελάτης (ΑΦΜ / λογαριασμός)",
-    rs_no_category: "No Match Found",
+    rs_no_category: "No Match Found", rs_by_rule: "Κατηγορία από κανόνα (το μοντέλο δεν βρήκε)",
     rs_attachment_unread: "Συνημμένο δεν διαβάστηκε", rs_failed: "Η ταξινόμηση απέτυχε", rs_no_result: "Χωρίς αποτέλεσμα",
     rs_name_mismatch: "Το όνομα διαφέρει από το μητρώο",
     rs_details_unread: "Στοιχεία πελάτη δεν διαβάστηκαν",
@@ -276,7 +276,7 @@ const T = {
     mCount: "Times", mNoReviews: "No reviewed emails in this period yet.", mNone: "—",
     mOfReviewed: "of reviewed emails with proposals", mAllCats: "All categories ({n})", mFewerCats: "Only the 10 most frequent",
     rs_low_confidence: "Low certainty", rs_customer: "Customer not identified (tax ID / account)",
-    rs_no_category: "No Match Found",
+    rs_no_category: "No Match Found", rs_by_rule: "Category set by a rule (the model found none)",
     rs_attachment_unread: "Attachment not read", rs_failed: "Classification failed", rs_no_result: "No result",
     rs_name_mismatch: "Name differs from registry",
     rs_details_unread: "Customer details not read",
@@ -313,6 +313,7 @@ const ACTION = {
 };
 const REASONS_EL = [
   [/^the customer was identified only by an heir/, "Ο πελάτης ταυτοποιήθηκε μόνο από ΑΦΜ ή λογαριασμό κληρονόμου, όχι του αποβιώσαντος οφειλέτη"],
+  [/^the category was set by a rule/, "Η κατηγορία ορίστηκε από κανόνα (τύπος συνημμένου ή όνομα)· το μοντέλο δεν βρήκε κατηγορία"],
   [/^no tax ID \(AFM\) found/, "Δεν βρέθηκε ΑΦΜ στο email ή στα συνημμένα"],
   [/^tax ID not found in the customer registry/, "Ο ΑΦΜ δεν υπάρχει στο μητρώο πελατών"],
   [/^confidence (\d+)% is below (\d+)%/, "Βεβαιότητα $1% (κάτω από το όριο $2%)"],

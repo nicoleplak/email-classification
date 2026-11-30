@@ -260,6 +260,18 @@ When an attachment is an authorization or power of attorney
 the customer, Εξουσιοδοτήσεις must be the category or in Other_Categories,
 next to whatever else the email asks.
 
+------------------------------------------------------------
+Rule I — Insurance policy, and emails that are only their attachment
+------------------------------------------------------------
+
+When an attachment is an insurance policy (ασφαλιστήριο συμβόλαιο πυρός /
+σεισμού, ανανέωση ή αντικατάσταση ασφαλιστηρίου, βεβαίωση ασφάλισης),
+Ασφαλιστήρια must be the category or in Other_Categories.
+
+An email with no text of its own (only a subject such as a name or a number,
+or "συνημμένο") is about its attachment: classify it by what the attachment
+is. "No Match Found" only when the attachment does not fit any category.
+
 # ============================================================
 # 13. COMPLAINTS AND AUTHORITIES
 # ============================================================

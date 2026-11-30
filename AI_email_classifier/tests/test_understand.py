@@ -360,3 +360,31 @@ def test_values_the_model_does_not_label_are_kept_from_their_pattern(registry):
     # The account number is in the registry, so it still finds the customer; the unlabelled tax ID alone would not.
     assert [c["taxId"] for c in out["customers"] if c["status"] == "confirmed"] == ["094014298"]
     assert "afm" not in [m["kind"] for m in out["customers"][0]["matchedOn"]]
+
+
+class OtherPartyClient(FakeClient):
+    """The model marks every tax ID as someone else's (insurer, agent...), none as identifying the case."""
+
+    def create(self, **kwargs):
+        answer = json.loads(super().create(**kwargs).choices[0].message.content)
+        for c in answer["candidates"]:
+            if c["field"] == "afm":
+                c.update(role="other_party", identifies_case=False)
+        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=json.dumps(answer)))])
+
+
+def test_a_valid_tax_id_in_the_registry_finds_the_customer_even_when_not_marked(registry):
+    # An insurance policy as the only content: the insurer's and agent's tax IDs are not customers; the insured's is.
+    message = {"id": "m1", "subject": "ΠΑΠΑΔΟΠΟΥΛΟΣ-00015259",
+               "from": {"emailAddress": {"address": "agent@example.test", "name": "Πράκτορας"}},
+               "body": {"body_clean": "Ασφαλιστής ΑΦΜ 094035800, συνεργάτης ΑΦΜ 049387250, ασφαλιζόμενος ΑΦΜ 094014298."}}
+    records = [{"category": "No Match Found", "attachment_summaries": [
+        {"filename": "policy.pdf", "document_type": "Ασφαλιστήριο", "relevance": "relevant"}]}]
+    out = understand(client=OtherPartyClient(), model="m", message=message, records=records, text_dir=None,
+                     categories=["Ασφαλιστήρια", "No Match Found"], registry=registry, history=RequestHistory.empty())
+    assert [c["taxId"] for c in out["customers"] if c["status"] == "confirmed"] == ["094014298"]
+    found = next(e for e in out["extracted"] if e["value"] == "094014298")
+    assert found["identifiesCase"] and found["method"].endswith("+ registry")
+    assert not next(e for e in out["extracted"] if e["value"] == "049387250")["identifiesCase"]
+    # The policy brings its category, by rule.
+    assert out["principalCategory"] == "Ασφαλιστήρια"

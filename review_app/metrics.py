@@ -26,6 +26,7 @@ REASON_KEYS = [
     ("customer", r"^tax ID not found in the customer registry"),
     ("customer", r"^its tax IDs lead to different categories"),
     ("no_category", r"^no category fits"),
+    ("by_rule", r"^the category was set by a rule"),
     ("attachment_unread", r"^an attachment could not be read"),
     ("failed", r"^classification failed"),
     ("no_result", r"^the classifier returned no result"),
