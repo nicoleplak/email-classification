@@ -19,6 +19,7 @@ The tools, all run from the repository folder with `(.venv)` active:
 | `tools\local_demo.py` | invented emails, classified with a stand-in model, then the review app | 2 |
 | `tools\fetch_sample.py` | copies real emails, the registry and past requests from Azure, read-only | 3b |
 | `tools\import_msg.py` | your own Outlook `.msg` files as emails (also saves each as `.eml`) | 4 |
+| `tools\reclassify.py` | sends chosen emails back to be classified again, without deleting anything | 3e |
 | `tools\check_extraction.py` | per email and attachment: was the text read, which numbers it holds, what the case shows | 5a |
 | `tools\qualco_batch.py` | the Qualco request file (`qc_file_template` layout) with each email as `.eml` | 5b |
 | `tools\dwh_export.py` | the warehouse export: emails, data table, actions as CSV | 5c |
@@ -144,6 +145,17 @@ Files: C:\emclf-data\blob  (from .env)
 Open http://127.0.0.1:8765. Stop with Ctrl+C.
 
 ### e. Try a prompt or rule change on the same emails
+
+Some emails only (nothing deleted; reviewed emails are kept unless `--include-reviewed`):
+
+```powershell
+python tools\reclassify.py --case 20261119T101624Z_543dc023     # one email (repeat --case for more)
+python tools\reclassify.py --unread-attachments                 # every email with an attachment not read
+python tools\reclassify.py --all --dry-run                      # list what --all would send back
+cd AI_email_classifier; python -m main; cd ..
+```
+
+All of them, from scratch:
 
 Change the prompt (`AI_email_classifier\inputs\*.txt`) or the rules (`action_rules.json`, `categories.json`,
 ...), delete `C:\emclf-data\case_store` and `C:\emclf-data\blob\silver`, and run steps c and d again. The
