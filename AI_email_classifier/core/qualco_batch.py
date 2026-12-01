@@ -189,6 +189,13 @@ def export(store, read_message: Callable[[dict], dict | None], download: Callabl
     rows, exceptions, copies, ledger = build(store, read_message, date=date, start_seq=int(counter.get("last") or 0))
     summary = {"at": stamp, "requests": sum(len(v) for v in ledger.values()), "rows": len(rows),
                "exceptions": len(exceptions), "file": None}
+    # Emails classified but not reviewed yet: their requests go out once a reviewer saves them.
+    light = store.all("cases", ["status", "route"])
+    summary["waitingReview"] = sum(1 for c in light if c.get("status") == "CLASSIFIED" and c.get("route") != "AUTO")
+    summary["automatic"] = sum(1 for c in light if c.get("status") == "CLASSIFIED" and c.get("route") == "AUTO")
+    summary["reviewed"] = sum(1 for c in light if c.get("status") == "REVIEWED")
+    # Every run leaves its summary, so an empty batch is visible too (no requests = no Excel file).
+    upload(f"{PREFIX}/_runs/{stamp}.json", json.dumps(summary, ensure_ascii=False, indent=1).encode("utf-8"))
     if not rows and not exceptions:
         return summary
     from core.eml import build_eml
