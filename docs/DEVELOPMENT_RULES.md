@@ -105,7 +105,7 @@ flag is N → request 89 and its activity. With flag Y → Portal reply.
   mass-activities file, still to build).
 - Data table recalculation (`core/data_rows.redecide`) uses the same `decide`, so a reviewer's correction applies
   the rules again.
-- Tests in `tests/test_action_rules.py` for every «Check» above; decision page, draw.io, CHANGELOG and the
+- Tests in `AI_email_classifier/tests/test_actions_identifiers.py` for every «Check» above; decision page, draw.io, CHANGELOG and the
   architecture document updated.
 - `tools/reclassify.py --all` to apply the rules to emails already classified (reviewed ones are kept).
 
